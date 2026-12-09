@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Favorites · Rigscope</title>
+<meta name="description" content="Your saved graphics cards, memory kits and builds, stored only in this browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23c2410c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+
+<link rel="canonical" href="https://rigscope.pages.dev/favorites">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Rigscope">
+<meta property="og:title" content="Favorites · Rigscope">
+<meta property="og:description" content="Your saved graphics cards, memory kits and builds, stored only in this browser.">
+<meta property="og:url" content="https://rigscope.pages.dev/favorites">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Favorites · Rigscope">
+<meta name="twitter:description" content="Your saved graphics cards, memory kits and builds, stored only in this browser.">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Favorites · Rigscope","url":"https://rigscope.pages.dev/favorites","description":"Your saved graphics cards, memory kits and builds, stored only in this browser.","applicationCategory":"UtilityApplication","operatingSystem":"Any (web browser)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+</head>
+<body>
+<main id="main">
+  <div class="wrap" style="padding-top:var(--s7)">
+    <div class="sec-head"><p class="caps">Favorites</p><h1 class="h1">Your shortlist</h1><p class="lede">Saved parts and builds live only in this browser. Tap the heart on any card to add one.</p></div>
+    <div id="out"></div>
+  </div>
+</main>
+<script src="sim-engine.js"></script><script src="app.js"></script><script src="catalog.js"></script><script src="ui.js"></script>
+<script>chrome('favorites.html')</script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const draw = () => {
+    const g = favs.ids('gpu').map(id => gpuById(id)).filter(Boolean), m = favs.ids('mem').map(id => memById(id)).filter(Boolean), b = store.get('builds', []);
+    const gi = g.map(x => x.id), mi = m.map(x => x.id); window.__openList = k => k === 'gpu' ? gi : mi;
+    const sec = (t, html, cmpKind) => `<h2 class="h2" style="margin:var(--s6) 0 var(--s4)">${t}</h2>${html}`;
+    $('out').innerHTML = (g.length || m.length || b.length ? '' : '<div class="empty"><h2 class="h3">Nothing saved yet</h2><p>Browse <a href="gpus.html">GPUs</a> or <a href="memory.html">memory kits</a> and tap the heart.</p></div>') +
+      (g.length ? sec(`Graphics cards (${g.length})`, `<div class="pgrid">${g.map(x => UI.card('gpu', x, gi, { stat: `${x.score} <small>score · ${x.vram}GB</small>` })).join('')}</div>`) : '') +
+      (m.length ? sec(`Memory kits (${m.length})`, `<div class="pgrid">${m.map(x => UI.card('mem', x, mi, { stat: `${x.total}GB <small>· ${x.mt} MT/s</small>` })).join('')}</div>`) : '') +
+      (b.length ? sec(`Saved builds (${b.length})`, `<div class="upg" style="max-width:640px">${b.map((x, i) => `<a href="build.html?g=${x.gpu}&c=${x.cap}&t=${x.type}&p=${x.preset}${x.kit ? '&k=' + x.kit : ''}"><span>${esc(x.name)}</span><b data-del="${i}" style="color:var(--ink-3)">Delete</b></a>`).join('')}</div>`) : '') +
+      (g.length || m.length || b.length ? '<p style="margin-top:var(--s6)"><button class="btn btn--ghost btn--sm" id="clr" type="button">Clear favorites</button></p>' : '');
+    UI.sync();
+  };
+  $('out').addEventListener('click', e => {
+    const d = e.target.closest('[data-del]'); if (d) { e.preventDefault(); const b = store.get('builds', []); b.splice(+d.dataset.del, 1); store.set('builds', b); draw(); }
+    if (e.target.closest('#clr')) { store.set('fav', {}); draw(); }
+  });
+  document.addEventListener('click', e => { if (e.target.closest('[data-fav]')) setTimeout(draw, 0); });
+  draw();
+})();
+</script>
+</body>
+</html>

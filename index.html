@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rigscope · See any GPU and RAM combo run</title>
+<meta name="description" content="Pick any graphics card and memory kit and watch the frame rate, stutter and resolution in real time, side by side.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23c2410c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+
+<meta name="google-site-verification" content="sSi2f7Q5ibkAN6V8vivxAe12Q7HSXTqWCLjLWDczuaM">
+<link rel="canonical" href="https://rigscope.pages.dev/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Rigscope">
+<meta property="og:title" content="Rigscope · See any GPU and RAM combo run">
+<meta property="og:description" content="Pick any graphics card and memory kit and watch the frame rate, stutter and resolution in real time, side by side.">
+<meta property="og:url" content="https://rigscope.pages.dev/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Rigscope · See any GPU and RAM combo run">
+<meta name="twitter:description" content="Pick any graphics card and memory kit and watch the frame rate, stutter and resolution in real time, side by side.">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Rigscope","url":"https://rigscope.pages.dev/","description":"Pick any graphics card and memory kit and watch the frame rate, stutter and resolution in real time, side by side.","applicationCategory":"UtilityApplication","operatingSystem":"Any (web browser)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+</head>
+<body>
+<main id="main">
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <p class="caps">GPU + RAM performance simulator</p>
+          <h1 class="display">See the frames before you build the rig.</h1>
+          <p class="lede">Choose any graphics card and memory kit, then watch the footage run at the frame rate, resolution and stutter that build would really give you. Two builds, one divider.</p>
+          <div class="hero-actions">
+            <a class="btn" href="simulator.html">Open the simulator</a>
+            <a class="btn btn--ghost" href="gpus.html">Browse GPUs</a><a class="btn btn--ghost" href="memory.html">Browse memory</a>
+          </div>
+        </div>
+        <aside class="hero-stat" aria-label="Example result">
+          <span class="caps">Same game, two rigs · 1080p High</span>
+          <div class="big num"><span id="heroFps">289</span><small>FPS</small></div>
+          <span class="small muted" id="heroTop">RTX 5090 · 64GB DDR5-6000</span>
+          <hr class="rule" style="margin-block:var(--s2)">
+          <div class="vs-fps" style="font-size:2rem"><span id="heroLow">3</span><small>FPS</small></div>
+          <span class="small muted" id="heroBot">GTX 1050 Ti · 4GB DDR3-1600, with constant streaming stutter</span>
+        </aside>
+      </div>
+      <div class="hero-media">
+        <video id="heroVid" src="media/oled.mp4" poster="media/oled-poster.jpg" autoplay muted loop playsinline preload="auto" aria-label="Vibrant OLED demo footage"></video>
+        <span class="tag">OLED demo clip · benchmark footage</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="sec-head"><h2 class="h1">Compare two cards in ten seconds</h2><p class="lede">Pick two GPUs, choose a preset, and jump straight into a live side-by-side with each card's matching memory.</p></div>
+      <form class="qc" id="qc">
+        <div class="field"><span class="lab">Build A graphics card</span><div id="qA"></div></div>
+        <div class="field"><span class="lab">Build B graphics card</span><div id="qB"></div></div>
+        <div class="field"><label for="qP">Preset</label><select class="select" id="qP"></select></div>
+        <button class="btn" type="submit" style="grid-column:1/-1;justify-self:start">Run live comparison</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="sec-head"><h2 class="h1">Comparisons people ask about</h2><p class="lede">Each card is calculated live from the same model the simulator uses. Open one to see it play.</p></div>
+      <div class="grid g3" id="feat"></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="sec-head"><h2 class="h1">Everything in one place</h2><p class="lede">88 graphics cards, 900+ memory kits from 19 brands, and the tools to compare, plan and benchmark them.</p></div>
+      <div class="grid g3">
+        <a class="card" href="gpus.html"><span class="caps">Browse GPUs</span><h3 class="h3">Spec sheets for every card</h3><p class="small muted">Filter by maker, architecture, VRAM, power and features. Open any card for specs, estimated FPS and strengths.</p></a>
+        <a class="card" href="memory.html"><span class="caps">Browse Memory</span><h3 class="h3">DDR2 to DDR5, 19 brands</h3><p class="small muted">Speed, latency, capacity, RGB, ECC, SO-DIMM, server and soldered LPDDR. Every kit has its own sheet.</p></a>
+        <a class="card" href="compare.html"><span class="caps">Compare</span><h3 class="h3">Four parts, side by side</h3><p class="small muted">Best value highlighted in every row, with estimated FPS for each part.</p></a>
+        <a class="card" href="build.html"><span class="caps">Build planner</span><h3 class="h3">Balance score and upgrade advice</h3><p class="small muted">Pair a GPU with a kit, see the bottleneck, and find the upgrade that helps most.</p></a>
+        <a class="card" href="simulator.html?m=split"><span class="caps">Benchmark</span><h3 class="h3">30-second runs, instantly</h3><p class="small muted">Average, 1% and 0.1% lows, worst frame and stutter count for each build, plus a saved frame.</p></a>
+        <a class="card" href="tiers.html"><span class="caps">Tier list</span><h3 class="h3">Where every card sits</h3><p class="small muted">Cards ranked S to D by performance, with what each tier is good for.</p></a>
+        <a class="card" href="finder.html"><span class="caps">GPU finder</span><h3 class="h3">Which cards reach my target?</h3><p class="small muted">Pick a preset, an FPS goal and your RAM. Every card that clears it is listed.</p></a>
+        <a class="card" href="favorites.html"><span class="caps">Favorites</span><h3 class="h3">Your saved shortlist</h3><p class="small muted">Hearted parts and saved builds, kept privately in your browser.</p></a>
+        <button class="card" type="button" id="homeSearch" style="text-align:left;font:inherit;cursor:pointer"><span class="caps">Search everything</span><h3 class="h3">Press Ctrl K anywhere</h3><p class="small muted">Jump straight to any GPU, memory kit or page. Favorites and recently viewed parts are remembered.</p></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="shelf" hidden>
+    <div class="wrap"><div class="sec-head"><h2 class="h1">Pick up where you left off</h2></div><div class="sim-row" id="shelfRow"></div></div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="sec-head"><h2 class="h1">What the simulator actually does</h2></div>
+      <div class="steps">
+        <div class="step"><h3 class="h3">It throttles the picture</h3><p class="muted">The footage only updates at the frame rate the build would reach. A card that gets 18 FPS really shows 18 frames a second, with uneven frame pacing.</p></div>
+        <div class="step"><h3 class="h3">It scales the resolution</h3><p class="muted">Render resolution from 480p to 4K changes the internal pixel buffer, so low settings look blocky and high settings look clean.</p></div>
+        <div class="step"><h3 class="h3">It starves the RAM</h3><p class="muted">Too little memory triggers texture-streaming freezes of 80 to 250 ms, softer textures and a frametime graph that spikes.</p></div>
+      </div>
+      <p style="margin-top:var(--s6)"><a class="btn btn--ghost" href="how.html">Read the method</a></p>
+    </div>
+  </section>
+</main>
+<script src="sim-engine.js"></script><script src="app.js"></script><script src="catalog.js"></script><script src="ui.js"></script>
+<script>chrome('index.html')</script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), G = id => gpuById(id);
+  // hero numbers from the real model
+  const top = estimate(G('nvidia-rtx-5090'), 64, ramType('ddr5-6000'), PRESETS.ultra), bot = estimate(G('nvidia-gtx-1050-ti'), 4, ramType('ddr3-1600'), PRESETS.ultra);
+  $('heroFps').textContent = Math.round(top.fps); $('heroLow').textContent = Math.round(bot.fps);
+  // quick compare
+  fillSelect($('qP'), Object.values(PRESETS).map(p => [p.id, p.label]), 'qhd');
+  const items = gpuItems(); let a = 'nvidia-rtx-3060-12gb', b = 'amd-rx-7800-xt';
+  combo($('qA'), { items, value: a, label: 'Build A graphics card', onPick: i => a = i.id }); combo($('qB'), { items, value: b, label: 'Build B graphics card', onPick: i => b = i.id });
+  $('qc').onsubmit = e => { e.preventDefault(); location.href = `simulator.html?a=${simId(a)}&ac=16&at=ddr5-5600&b=${simId(b)}&bc=16&bt=ddr5-5600&p=${$('qP').value}&m=split`; };
+  // featured comparisons
+  const F = [
+    ['The extreme', 'nvidia-gtx-1050-ti', 4, 'ddr3-1600', 'nvidia-rtx-5090', 64, 'ddr5-6000', 'ultra', 'Entry hardware vs a flagship at the same settings.'],
+    ['RAM is the bottleneck', 'nvidia-rtx-3060-12gb', 8, 'ddr4-3200', 'nvidia-rtx-3060-12gb', 32, 'ddr4-3200', 'qhd', 'Identical GPU. Only the memory capacity changes.'],
+    ['VRAM matters', 'nvidia-rtx-4060', 16, 'ddr5-5600', 'amd-rx-7600-xt', 16, 'ddr5-5600', 'qhd', '8GB vs 16GB of video memory at 1440p with ray tracing.'],
+    ['Memory speed', 'nvidia-rtx-4070-super', 16, 'ddr3-1600', 'nvidia-rtx-4070-super', 16, 'ddr5-6000', 'low', 'A fast GPU held back by old, slow memory.'],
+    ['The flagship duel', 'nvidia-rtx-4090', 64, 'ddr5-6000', 'nvidia-rtx-5090', 64, 'ddr5-6000', 'uhd', 'Path tracing at 4K, no upscaling.'],
+    ['Mid-range rivals', 'amd-rx-9070-xt', 32, 'ddr5-6000', 'nvidia-rtx-5070-ti', 32, 'ddr5-6000', 'qhd', 'Two current 16GB cards at 1440p with ray tracing.']
+  ];
+  $('feat').innerHTML = F.map(([t, ga, ca, ta, gb, cb, tb, p, d]) => {
+    const A = G(ga), B = G(gb), ea = estimate(A, ca, ramType(ta), PRESETS[p]), eb = estimate(B, cb, ramType(tb), PRESETS[p]);
+    return `<a class="card" href="simulator.html?a=${simId(ga)}&ac=${ca}&at=${ta}&b=${simId(gb)}&bc=${cb}&bt=${tb}&p=${p}&m=split"><span class="caps">${t}</span><div class="vs"><div class="vs-side"><span class="vs-fps">${Math.round(ea.fps)}<small>FPS</small></span><span class="small"><b>${A.short}</b><br><span class="muted">${ca}GB ${ramType(ta).label}</span></span></div><span class="vs-x">vs</span><div class="vs-side"><span class="vs-fps">${Math.round(eb.fps)}<small>FPS</small></span><span class="small"><b>${B.short}</b><br><span class="muted">${cb}GB ${ramType(tb).label}</span></span></div></div><p class="small muted">${d} · ${PRESETS[p].label}</p></a>`;
+  }).join('');
+  $('homeSearch').onclick = () => Palette.open();
+  const rec = [...recent.list('gpu').slice(0, 4).map(i => ['gpu', i]), ...recent.list('mem').slice(0, 4).map(i => ['mem', i])];
+  if (rec.length) { $('shelf').hidden = false; $('shelfRow').innerHTML = rec.map(([k, i]) => `<button class="chip chip-btn" type="button" data-open="${k}:${i}">${esc(itemOf(k, i).name)}</button>`).join(''); }
+  const v = $('heroVid'); v.play && v.play().catch(() => {});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Browse GPUs · Rigscope</title>
+<meta name="description" content="Browse 88 graphics cards from NVIDIA, AMD and Intel. Filter, sort, compare and open any card for specs and estimated frame rates.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23c2410c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+
+<link rel="canonical" href="https://rigscope.pages.dev/gpus">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Rigscope">
+<meta property="og:title" content="Browse GPUs · Rigscope">
+<meta property="og:description" content="Browse 88 graphics cards from NVIDIA, AMD and Intel. Filter, sort, compare and open any card for specs and estimated frame rates.">
+<meta property="og:url" content="https://rigscope.pages.dev/gpus">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Browse GPUs · Rigscope">
+<meta name="twitter:description" content="Browse 88 graphics cards from NVIDIA, AMD and Intel. Filter, sort, compare and open any card for specs and estimated frame rates.">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Browse GPUs · Rigscope","url":"https://rigscope.pages.dev/gpus","description":"Browse 88 graphics cards from NVIDIA, AMD and Intel. Filter, sort, compare and open any card for specs and estimated frame rates.","applicationCategory":"UtilityApplication","operatingSystem":"Any (web browser)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+</head>
+<body>
+<main id="main">
+  <div class="wrap" style="padding-top:var(--s7)">
+    <div class="sec-head"><p class="caps">Browse GPUs</p><h1 class="h1">Every graphics card, one click from the details</h1><p class="lede">Filter by maker, architecture, VRAM, power and more. Click any card for a full spec sheet, estimated frame rates and similar cards.</p></div>
+    <div id="browse"></div>
+  </div>
+</main>
+<script src="sim-engine.js"></script><script src="app.js"></script><script src="catalog.js"></script><script src="ui.js"></script><script src="browse.js"></script>
+<script>chrome('gpus.html')</script>
+<script>
+(() => {
+  const uniq = (k, f = x => x) => [...new Set(GPUS.map(g => g[k]))].map(v => [v, f(v)]);
+  mountBrowse({
+    kind: 'gpu', items: GPUS, noun: 'cards', placeholder: 'Try 3080, 7800, Arc or Blackwell',
+    text: g => (g.name + ' ' + g.vendor + ' ' + g.arch + ' ' + g.memType + ' ' + g.year + ' tier ' + g.tier).toLowerCase(),
+    ctx: [
+      { id: 'preset', label: 'Estimate at', opts: Object.values(PRESETS).map(p => [p.id, p.label]), def: 'qhd' },
+      { id: 'mem', label: 'With memory', opts: [['16|ddr4-3200', '16GB DDR4-3200'], ['32|ddr5-6000', '32GB DDR5-6000'], ['64|ddr5-6000', '64GB DDR5-6000'], ['8|ddr4-3200', '8GB DDR4-3200']], def: '32|ddr5-6000' }
+    ],
+    prep: v => { const [cap, ty] = v.mem.split('|'); return { p: PRESETS[v.preset], cap: +cap, rt: ramType(ty) }; },
+    est: (g, cx) => estimate(g, cx.cap, cx.rt, cx.p),
+    stat: (g, e, cx) => `${Math.round(e.fps)} <small>FPS · ${cx.p.label}</small>`,
+    controls: [
+      { id: 'vendor', type: 'chips', label: 'Vendor', opts: [['NVIDIA', 'NVIDIA'], ['AMD', 'AMD'], ['Intel', 'Intel']], test: (g, v) => g.vendor === v },
+      { id: 'arch', type: 'select', label: 'Architecture', opts: uniq('arch'), test: (g, v) => g.arch === v },
+      { id: 'tier', type: 'select', label: 'Tier', opts: ['S', 'A', 'B', 'C', 'D'].map(t => [t, 'Tier ' + t]), test: (g, v) => g.tier === v },
+      { id: 'vram', type: 'select', label: 'Min VRAM', opts: [4, 6, 8, 12, 16, 24].map(n => [n, n + ' GB+']), test: (g, v) => g.vram >= +v },
+      { id: 'year', type: 'select', label: 'Released', opts: [2024, 2022, 2020, 2018].map(n => [n, n + ' or later']), test: (g, v) => g.year >= +v },
+      { id: 'mtype', type: 'select', label: 'Memory type', opts: uniq('memType'), test: (g, v) => g.memType === v },
+      { id: 'tdp', type: 'select', label: 'Max power', opts: [75, 150, 250, 350].map(n => [n, 'Up to ' + n + ' W']), test: (g, v) => g.tdp <= +v },
+      { id: 'rt', type: 'check', label: 'Hardware ray tracing', test: g => !/No hardware/.test(g.rt) },
+      { id: 'slot', type: 'check', label: 'Slot powered (≤75W)', test: g => g.slotOnly },
+      { id: 'fg', type: 'check', label: 'Frame generation', test: g => /frame generation/.test(g.upscale) }
+    ],
+    sorts: [
+      { id: 'perf', label: 'Performance, high to low', cmp: (a, b) => b.score - a.score }, { id: 'perfa', label: 'Performance, low to high', cmp: (a, b) => a.score - b.score },
+      { id: 'fps', label: 'Estimated FPS', cmp: (a, b, ea, eb) => eb.fps - ea.fps }, { id: 'ppw', label: 'Efficiency (score per watt)', cmp: (a, b) => b.ppw - a.ppw },
+      { id: 'vram', label: 'VRAM, high to low', cmp: (a, b) => b.vram - a.vram || b.score - a.score }, { id: 'new', label: 'Newest first', cmp: (a, b) => b.year - a.year || b.score - a.score },
+      { id: 'tdp', label: 'Power, low to high', cmp: (a, b) => a.tdp - b.tdp }, { id: 'name', label: 'Name, A to Z', cmp: (a, b) => a.name.localeCompare(b.name) }
+    ],
+    cols: [
+      { h: 'Graphics card', f: g => `<b style="font-weight:500">${g.name}</b>` }, { h: 'Tier', f: g => `<span class="pill tier-${g.tier}">${g.tier}</span>` }, { h: 'Year', n: 1, f: g => g.year }, { h: 'VRAM', n: 1, f: g => g.vram + ' GB' },
+      { h: 'Bus', n: 1, f: g => g.bus + '-bit' }, { h: 'Power', n: 1, f: g => g.tdp + ' W' }, { h: 'Score', n: 1, f: g => g.score }, { h: 'Relative', f: g => `<span class="bar"><i style="width:${g.score / 10}%"></i></span>` },
+      { h: 'Est. FPS', n: 1, f: (g, e) => `<b style="font-weight:500">${Math.round(e.fps)}</b>` }
+    ]
+  });
+})();
+</script>
+</body>
+</html>

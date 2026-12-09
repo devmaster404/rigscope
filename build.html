@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Build planner · Rigscope</title>
+<meta name="description" content="Pair a GPU with a memory kit, get a balance score, bottleneck diagnosis, performance at every preset and an upgrade advisor.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23c2410c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+
+<link rel="canonical" href="https://rigscope.pages.dev/build">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Rigscope">
+<meta property="og:title" content="Build planner · Rigscope">
+<meta property="og:description" content="Pair a GPU with a memory kit, get a balance score, bottleneck diagnosis, performance at every preset and an upgrade advisor.">
+<meta property="og:url" content="https://rigscope.pages.dev/build">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Build planner · Rigscope">
+<meta name="twitter:description" content="Pair a GPU with a memory kit, get a balance score, bottleneck diagnosis, performance at every preset and an upgrade advisor.">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Build planner · Rigscope","url":"https://rigscope.pages.dev/build","description":"Pair a GPU with a memory kit, get a balance score, bottleneck diagnosis, performance at every preset and an upgrade advisor.","applicationCategory":"UtilityApplication","operatingSystem":"Any (web browser)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+</head>
+<body>
+<main id="main">
+  <div class="wrap" style="padding-top:var(--s7)">
+    <div class="sec-head"><p class="caps">Build planner</p><h1 class="h1">Is this pairing balanced?</h1><p class="lede">Pick a graphics card and a memory kit. You get a balance score, performance at every preset, the bottleneck in plain English, and the upgrade that would help most.</p></div>
+    <div class="plan">
+      <div class="panel" aria-label="Your build">
+        <div class="field"><span class="lab">Graphics card</span><div id="pGpu"></div></div>
+        <div class="field"><span class="lab">Memory kit (optional)</span><div id="pKit"></div></div>
+        <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)">
+          <div class="field"><label for="pCap">RAM capacity</label><select class="select" id="pCap"></select></div>
+          <div class="field"><label for="pTyp">Memory speed</label><select class="select" id="pTyp"></select></div>
+        </div>
+        <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)">
+          <div class="field"><label for="pPre">Focus preset</label><select class="select" id="pPre"></select></div>
+          <div class="field"><label for="pRes">Resolution</label><select class="select" id="pRes"></select></div>
+        </div>
+        <div class="field"><label for="pCpu">CPU class (for the power estimate)</label><select class="select" id="pCpu"><option value="65">Efficient, about 65 W</option><option value="105" selected>Mainstream, about 105 W</option><option value="170">High-end, about 170 W</option><option value="250">Extreme, about 250 W</option></select></div>
+        <div style="display:flex;flex-wrap:wrap;gap:var(--s2)"><button class="btn" id="saveBtn" type="button">Save this build</button><a class="btn btn--ghost" id="simBtn" href="simulator.html">Open in simulator</a><button class="btn btn--ghost" id="linkBtn" type="button">Copy link</button></div>
+        <div id="saved"></div>
+      </div>
+      <div class="grid" id="res" aria-live="polite"></div>
+    </div>
+  </div>
+</main>
+<script src="sim-engine.js"></script><script src="app.js"></script><script src="catalog.js"></script><script src="ui.js"></script>
+<script>chrome('build.html')</script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
+  const st = { gpu: q.get('g') || 'nvidia-rtx-4060', cap: +q.get('c') || 16, type: q.get('t') || 'ddr4-3200', kit: q.get('k') || '', preset: PRESETS[q.get('p')] ? q.get('p') : 'qhd', res: +q.get('r') || 0 };
+  st.gpu = (gpuById(st.gpu) || gpuById('nvidia-rtx-4060')).id; if (st.kit && !memById(st.kit)) st.kit = ''; if (!RAM_CAPS.includes(st.cap)) st.cap = 16;
+  const gc = combo($('pGpu'), { items: gpuItems(), value: st.gpu, label: 'Graphics card', onPick: i => { st.gpu = i.id; go(); } });
+  const kitItems = [{ id: '', label: 'Custom (use the selectors below)', meta: '', group: 'Custom', search: 'custom' }].concat(MEMS.map(m => ({ id: m.id, label: m.name, meta: m.total + 'GB', group: m.type, search: m.name.toLowerCase() + ' ' + m.use.toLowerCase() })));
+  const kc = combo($('pKit'), { items: kitItems, value: st.kit, label: 'Memory kit', onPick: i => { st.kit = i.id; go(); } });
+  fillSelect($('pCap'), RAM_CAPS.map(c => [c, c + ' GB']), st.cap); fillSelect($('pTyp'), RAM_TYPES.map(t => [t.id, t.label]), st.type);
+  fillSelect($('pPre'), Object.values(PRESETS).map(p => [p.id, p.label]), st.preset); fillSelect($('pRes'), [[0, 'Preset default']].concat(RES.map(r => [r.h, r.label])), st.res);
+  $('pCap').onchange = e => { st.cap = +e.target.value; st.kit = ''; kc.set(''); go(); }; $('pTyp').onchange = e => { st.type = e.target.value; st.kit = ''; kc.set(''); go(); };
+  $('pCpu').onchange = () => go(); $('pPre').onchange = e => { st.preset = e.target.value; go(); }; $('pRes').onchange = e => { st.res = +e.target.value; go(); };
+  const cur = () => { const g = gpuById(st.gpu), kit = st.kit ? memById(st.kit) : null; return { g, kit, cap: kit ? kit.total : st.cap, rt: kit ? { f: kit.f, label: kit.type + '-' + kit.mt } : ramType(st.type) }; };
+  const quick = (g, cap, rt, p, r) => { const e = estimate(g, cap, rt, p, r); return { e, fps: e.fps * (1 - e.pressure * .1), spm: e.stutterRate * 60 }; };
+  const pct = (a, b) => Math.round((a / b - 1) * 100);
+  const link = (g1, cap1, rt1, g2, cap2, t2) => `simulator.html?a=${simId(g1)}&ac=${cap1}&at=${rt1}&b=${simId(g2)}&bc=${cap2}&bt=${t2}&p=${st.preset}&m=split`;
+  function go() {
+    const { g, kit, cap, rt } = cur(), P = Object.values(PRESETS), p = PRESETS[st.preset], rh = st.res || p.h, e = estimate(g, cap, rt, p, rh), diag = diagnose(g, cap, rt, p, rh, e);
+    const bal = Math.round(Math.max(0, Math.min(100, e.util / 100 * 60 + (1 - e.pressure) * 30 + (1 - Math.min(1, e.vOver * 2)) * 10))), word = bal >= 88 ? 'Well balanced' : bal >= 70 ? 'Mostly balanced' : bal >= 50 ? 'Held back' : 'Badly bottlenecked';
+    const col = bal >= 88 ? 'var(--ok)' : bal >= 70 ? 'var(--warn)' : 'var(--bad)';
+    const runs = P.map(pp => { const ee = estimate(g, cap, rt, pp, pp.id === p.id ? rh : 0), r = simulateRun(ee, 10); return { pp, ee, r }; });
+    const sim = `simulator.html?a=${simId(g.id)}&ac=${cap}&at=${rt.label.toLowerCase()}&p=${st.preset}${st.res ? '&r=' + st.res : ''}${kit ? '&ak=' + kit.id : ''}&m=solo`; $('simBtn').href = sim;
+    // upgrade advisor: deterministic estimates so suggestions are stable
+    const base = quick(g, cap, rt, p, rh), ups = [];
+    for (const c of RAM_CAPS.filter(x => x > cap).slice(0, 3)) { const u = quick(g, c, rt, p, rh); if (u.fps > base.fps * 1.03 || u.spm < base.spm - .2) ups.push({ t: `Upgrade to ${c}GB RAM`, d: `${u.spm < base.spm ? `stutters ${Math.round(base.spm)} → ${Math.round(u.spm)}/min · ` : ''}${Math.round(base.fps)} → ${Math.round(u.fps)} FPS`, gain: pct(u.fps, base.fps) + (base.spm - u.spm) * 4, href: link(g.id, cap, rt.label.toLowerCase(), g.id, c, rt.label.toLowerCase()) }); }
+    const fam = RAM_TYPES.filter(t => (kit ? kit.type : ramType(st.type).type) === t.type && t.f > rt.f + .015).slice(0, 4); for (const t of fam.slice(-2)) { const u = quick(g, cap, t, p, rh); if (u.fps > base.fps * 1.02) ups.push({ t: `Faster memory: ${t.label}`, d: `${Math.round(base.fps)} → ${Math.round(u.fps)} FPS`, gain: pct(u.fps, base.fps), href: link(g.id, cap, rt.label.toLowerCase(), g.id, cap, t.id) }); }
+    if (cur().rt.type !== 'DDR5' && !kit && ramType(st.type).type !== 'DDR5') { const t = ramType('ddr5-6000'), u = quick(g, cap, t, p, rh); if (u.fps > base.fps * 1.03) ups.push({ t: 'Move to DDR5-6000 (new platform)', d: `${Math.round(base.fps)} → ${Math.round(u.fps)} FPS`, gain: pct(u.fps, base.fps), href: link(g.id, cap, rt.label.toLowerCase(), g.id, cap, 'ddr5-6000') }); }
+    for (const x of GPUS.filter(x => x.score > g.score * 1.18).sort((a, b) => a.score - b.score).filter((x, i, a) => a.findIndex(y => Math.round(y.score / 40) === Math.round(x.score / 40)) === i).slice(0, 3)) { const u = quick(x, cap, rt, p, rh); ups.push({ t: `Swap GPU for ${x.name}`, d: `${Math.round(base.fps)} → ${Math.round(u.fps)} FPS · ${x.vram}GB VRAM`, gain: pct(u.fps, base.fps), href: link(g.id, cap, rt.label.toLowerCase(), x.id, cap, rt.label.toLowerCase()) }); }
+    ups.sort((a, b) => b.gain - a.gain);
+    $('res').innerHTML = `<div class="panel"><div class="gauge"><svg viewBox="0 0 200 120" role="img" aria-label="Balance score ${bal} out of 100"><path d="M20 100 A80 80 0 0 1 180 100" pathLength="100" fill="none" stroke="var(--surface-2)" stroke-width="16" stroke-linecap="round"/><path d="M20 100 A80 80 0 0 1 180 100" pathLength="100" fill="none" stroke="${col}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${bal} 100"/><text x="100" y="92" text-anchor="middle" font-family="Newsreader,serif" font-size="46" fill="currentColor">${bal}</text></svg><span class="caps">Balance score</span></div><p class="verdict" style="text-align:center">${word}.</p>
+      <p class="small muted" style="text-align:center">${g.name} with ${cap}GB ${rt.label}${kit ? ' (' + kit.brand + ' ' + kit.line.replace(/ (DDR\d|LPDDR5X).*$/, '') + ')' : ''} at ${p.label}${st.res ? ' / ' + RES.find(x => x.h === st.res).label : ''}</p></div>
+    <div class="panel"><h2 class="h3">Performance at every preset</h2>${runs.map(({ pp, ee, r }) => { const v = ee.pressure < .02 ? ['ok', 'Smooth'] : ee.pressure < .35 ? ['warn', 'Tight'] : ['bad', 'Stutters']; return `<div class="mbar"><span>${pp.label}</span><span class="bar"><i style="width:${Math.max(2, Math.min(100, r.avg / 3.6))}%"></i></span><b class="num">${Math.round(r.avg)} FPS<small class="muted"> · 1% ${Math.round(r.low1)}</small></b><span class="pill ${v[0]}">${v[1]}</span></div>`; }).join('')}<p class="small muted">Average from a 10-second simulated run. The 1% low shows how much stutter drags the experience.</p></div>
+    <div class="panel"><h2 class="h3">What is holding it back</h2><div class="diag" style="border:0;margin:0;padding:0">${diag.map(([l, h]) => `<p class="${l}">${h}</p>`).join('')}</div></div>
+    <div class="panel"><h2 class="h3">Power and PSU</h2><div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="tile"><span class="caps">Graphics card</span><b class="serif">${g.tdp}</b><small class="muted">W board power</small></div><div class="tile"><span class="caps">Whole system</span><b class="serif">${g.tdp + +$('pCpu').value + 75}</b><small class="muted">W estimated peak</small></div><div class="tile"><span class="caps">Suggested PSU</span><b class="serif">${Math.ceil((g.tdp + +$('pCpu').value + 75) * 1.4 / 50) * 50}</b><small class="muted">W, with headroom</small></div></div><p class="small muted">Peak is the GPU plus the CPU class you chose plus about 75 W for board, drives and fans. The PSU adds roughly 40% headroom for efficiency and power spikes.${g.slotOnly ? ' This card runs from the PCIe slot alone.' : ''}</p></div>
+    <div class="panel"><h2 class="h3">Upgrade advisor</h2>${ups.length ? `<div class="upg">${ups.slice(0, 5).map(u => `<a href="${u.href}"><span><b style="color:var(--ink);font-weight:500">${u.t}</b><br><span class="muted">${u.d}</span></span><b>${u.gain >= 0 ? '+' : ''}${Math.round(u.gain)}%</b></a>`).join('')}</div><p class="small muted">Each suggestion opens a live side-by-side with your current build. Percentages are estimated FPS gain at ${p.label}.</p>` : '<p>Nothing obvious to upgrade here. This pairing already uses its hardware well at this preset.</p>'}</div>`;
+    try { history.replaceState(null, '', '?' + new URLSearchParams({ g: st.gpu, c: st.cap, t: st.type, p: st.preset, ...(st.kit ? { k: st.kit } : {}), ...(st.res ? { r: st.res } : {}) })); } catch (x) {}
+    renderSaved();
+  }
+  const renderSaved = () => { const b = store.get('builds', []); $('saved').innerHTML = b.length ? `<span class="caps">Saved builds</span><div class="upg" style="margin-top:var(--s2)">${b.map((x, i) => `<a href="?g=${x.gpu}&c=${x.cap}&t=${x.type}&p=${x.preset}${x.kit ? '&k=' + x.kit : ''}"><span>${esc(x.name)}</span><b data-del="${i}" style="color:var(--ink-3)">Delete</b></a>`).join('')}</div>` : ''; };
+  $('saved').addEventListener('click', e => { const d = e.target.closest('[data-del]'); if (d) { e.preventDefault(); const b = store.get('builds', []); b.splice(+d.dataset.del, 1); store.set('builds', b); renderSaved(); } });
+  $('saveBtn').onclick = () => { const { g, kit, cap, rt } = cur(), b = store.get('builds', []); b.unshift({ name: `${g.short} + ${cap}GB ${rt.label}`, gpu: st.gpu, cap: st.cap, type: st.type, kit: st.kit, preset: st.preset }); store.set('builds', b.slice(0, 8)); renderSaved(); UI.toast('Build saved'); };
+  $('linkBtn').onclick = () => navigator.clipboard?.writeText(location.href).then(() => UI.toast('Link copied')).catch(() => {});
+  go();
+})();
+</script>
+</body>
+</html>

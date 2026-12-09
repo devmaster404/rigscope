@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compare · Rigscope</title>
+<meta name="description" content="Compare up to four graphics cards or memory kits side by side with the best value in each row highlighted.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23c2410c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+
+<link rel="canonical" href="https://rigscope.pages.dev/compare">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Rigscope">
+<meta property="og:title" content="Compare · Rigscope">
+<meta property="og:description" content="Compare up to four graphics cards or memory kits side by side with the best value in each row highlighted.">
+<meta property="og:url" content="https://rigscope.pages.dev/compare">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Compare · Rigscope">
+<meta name="twitter:description" content="Compare up to four graphics cards or memory kits side by side with the best value in each row highlighted.">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Compare · Rigscope","url":"https://rigscope.pages.dev/compare","description":"Compare up to four graphics cards or memory kits side by side with the best value in each row highlighted.","applicationCategory":"UtilityApplication","operatingSystem":"Any (web browser)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+</head>
+<body>
+<main id="main">
+  <div class="wrap" style="padding-top:var(--s7)">
+    <div class="sec-head"><p class="caps">Compare</p><h1 class="h1">Up to four parts, side by side</h1><p class="lede">The best value in each row is highlighted. Add parts here, or tap the compare button on any card in the browse pages.</p></div>
+    <div class="toolbar">
+      <div class="field"><span class="lab">Compare</span><div class="seg" id="kindSeg" role="group" aria-label="Part type"><button type="button" data-v="gpu">Graphics cards</button><button type="button" data-v="mem">Memory kits</button></div></div>
+      <div class="field grow"><span class="lab">Add a part</span><div id="addBox"></div></div>
+      <div class="field" id="ctxBox"></div>
+      <div class="field"><span class="lab">&nbsp;</span><div style="display:flex;flex-wrap:wrap;gap:var(--s2)"><button class="btn btn--ghost" id="shareBtn" type="button">Copy link</button><button class="btn btn--ghost" id="clearBtn" type="button">Clear</button></div></div>
+    </div>
+    <div id="out"></div>
+  </div>
+</main>
+<script src="sim-engine.js"></script><script src="app.js"></script><script src="catalog.js"></script><script src="ui.js"></script>
+<script>chrome('compare.html')</script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
+  let st = cmp.list(); if (q.get('k') && q.get('ids')) { st = { kind: q.get('k') === 'mem' ? 'mem' : 'gpu', ids: q.get('ids').split(',').filter(id => itemOf(q.get('k') === 'mem' ? 'mem' : 'gpu', id)).slice(0, 4) }; store.set('cmp', st); }
+  let addCombo;
+  const gpuItemsL = gpuItems(), memItemsL = MEMS.map(m => ({ id: m.id, label: m.name, meta: m.total + 'GB', group: m.type, search: m.name.toLowerCase() + ' ' + m.use.toLowerCase() }));
+  const cx = () => Object.assign({ preset: 'qhd', cap: 32, type: 'ddr5-6000', gpu: 'nvidia-rtx-4070-super' }, store.get('cfg', {}));
+  const rows = {
+    gpu: (items, c) => { const P = Object.values(PRESETS), est = items.map(g => P.map(p => simulateRun(estimate(g, c.cap, ramType(c.type), p), 6).avg));
+      return [['Tier', g => 'Tier ' + g.tier], ['Relative score', g => g.score, 1], ['Estimated FPS', null], ...P.map((p, i) => [p.label, (g, j) => Math.round(est[j][i]) + ' FPS', 1, (g, j) => est[j][i]]), ['Specifications', null],
+        ['VRAM', g => g.vram + ' GB', 1, g => g.vram], ['Memory type', g => g.memType], ['Memory bus', g => g.bus + '-bit', 1, g => g.bus], ['Bandwidth', g => g.bw + ' GB/s', 1, g => g.bw], ['Shader cores', g => g.cores.toLocaleString(), 1, g => g.cores], ['Boost clock', g => g.boost + ' MHz', 1, g => g.boost],
+        ['FP32 compute', g => g.tflops + ' TFLOPS', 1, g => g.tflops], ['Board power', g => g.tdp + ' W', -1, g => g.tdp], ['Efficiency', g => g.ppw + ' pts/W', 1, g => g.ppw], ['Suggested PSU', g => '~' + g.psu + ' W', -1, g => g.psu], ['Architecture', g => g.arch], ['Process', g => g.node], ['Released', g => g.year], ['Ray tracing', g => g.rt], ['Upscaling', g => g.upscale], ['Best suited to', g => g.res]]; },
+    mem: (items, c) => { const g = gpuById(c.gpu), p = PRESETS[c.preset], est = items.map(m => simulateRun(estimate(g, m.total, { f: m.f, label: m.type + '-' + m.mt, type: m.type, mt: m.mt, cl: m.cl }, p), 6)); return [
+      ['Estimated with ' + g.short + ' at ' + p.label, null], ['Average FPS', (m, j) => Math.round(est[j].avg) + ' FPS', 1, (m, j) => est[j].avg], ['1% low', (m, j) => Math.round(est[j].low1) + ' FPS', 1, (m, j) => est[j].low1], ['Specifications', null],
+      ['Type', m => m.type], ['Speed', m => m.mt + ' MT/s', 1, m => m.mt], ['CAS latency', m => m.cl ? 'CL' + m.cl : 'n/a', -1, m => m.cl || null], ['First-word latency', m => m.lat ? m.lat + ' ns' : 'n/a', -1, m => m.lat || null], ['Timings', m => m.timings], ['Bandwidth (peak)', m => m.bw + ' GB/s', 1, m => m.bw],
+      ['Total capacity', m => m.total + ' GB', 1, m => m.total], ['Kit', m => m.mods > 1 ? m.mods + ' × ' + m.per + 'GB' : m.per + 'GB module'], ['Voltage', m => m.volt + ' V', -1, m => m.volt], ['Form factor', m => m.form], ['Profile', m => m.prof], ['RGB', m => m.rgb ? 'Yes' : 'No'], ['ECC', m => m.ecc ? 'Yes' : 'No'],
+      ['Heat spreader', m => m.form === 'Soldered' ? 'n/a' : m.heat ? 'Yes' : 'No'], ['Height', m => m.h ? m.h + ' mm' : 'n/a', -1, m => m.h || null], ['Platforms', m => m.plat], ['Best for', m => m.use]]; }
+  };
+  const draw = () => {
+    const k = st.kind, items = st.ids.map(id => itemOf(k, id)).filter(Boolean), c = cx(); store.set('cmp', st);
+    document.querySelectorAll('#kindSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === k));
+    $('ctxBox').innerHTML = k === 'gpu' ? `<label for="cs">Estimates with</label><select class="select" id="cs">${RAM_CAPS.map(n => `<option${n === c.cap ? ' selected' : ''} value="${n}">${n} GB</option>`).join('')}</select>` : `<label for="cg">Estimates with GPU</label><select class="select" id="cg">${GPUS.map(g => `<option value="${g.id}"${g.id === c.gpu ? ' selected' : ''}>${g.name}</option>`).join('')}</select>`;
+    const sel = $(k === 'gpu' ? 'cs' : 'cg'); sel.onchange = () => { const v = store.get('cfg', {}); v[k === 'gpu' ? 'cap' : 'gpu'] = k === 'gpu' ? +sel.value : sel.value; store.set('cfg', v); draw(); };
+    if (!items.length) { $('out').innerHTML = '<div class="empty"><h2 class="h3">Nothing to compare yet</h2><p>Search above to add parts, or pick a pair to start.</p><p style="margin-top:var(--s4)"><button class="btn" id="demo" type="button">Try RTX 4070 Super vs RX 7800 XT vs Arc B580</button></p></div>'; $('demo').onclick = () => { st = { kind: 'gpu', ids: ['nvidia-rtx-4070-super', 'amd-rx-7800-xt', 'intel-arc-b580'] }; draw(); }; return; }
+    const R = rows[k](items, cx());
+    let html = `<div class="cmp-wrap"><table><thead><tr><th></th>${items.map(it => `<th><div class="cmp-head">${artOf(k, it)}<b style="font-weight:500">${esc(it.name)}</b><span class="small muted">${k === 'gpu' ? it.vendor : it.brand}</span><span style="display:flex;gap:6px"><button class="btn btn--ghost btn--sm" type="button" data-open="${k}:${it.id}">Details</button><button class="btn btn--ghost btn--sm" type="button" data-rm="${it.id}">Remove</button></span></div></th>`).join('')}</tr></thead><tbody>`;
+    for (const [label, f, dir, key] of R) {
+      if (!f) { html += `<tr><td colspan="${items.length + 1}" style="background:var(--surface-2)"><b style="font-weight:500">${label}</b></td></tr>`; continue; }
+      let best = null; if (dir && items.length > 1) { const vs = items.map((it, j) => (key || f)(it, j)).map(v => typeof v === 'number' ? v : null); const ok = vs.filter(v => v != null); if (ok.length > 1) best = dir > 0 ? Math.max(...ok) : Math.min(...ok); const same = ok.every(v => v === ok[0]); if (same) best = null; html += `<tr><td class="muted">${label}</td>${items.map((it, j) => `<td class="${vs[j] != null && vs[j] === best ? 'win' : ''}">${f(it, j)}</td>`).join('')}</tr>`; }
+      else html += `<tr><td class="muted">${label}</td>${items.map((it, j) => `<td>${f(it, j)}</td>`).join('')}</tr>`;
+    }
+    html += '</tbody></table></div>';
+    if (k === 'gpu' && items.length >= 2) html += `<p style="margin-top:var(--s5)"><a class="btn" href="simulator.html?a=${simId(items[0].id)}&ac=${c.cap}&at=${c.type}&b=${simId(items[1].id)}&bc=${c.cap}&bt=${c.type}&p=${c.preset}&m=split">Watch ${esc(items[0].short)} vs ${esc(items[1].short)} in the simulator</a></p>`;
+    $('out').innerHTML = html;
+  };
+  const mountAdd = () => { const k = st.kind; addCombo = combo($('addBox'), { items: k === 'gpu' ? gpuItemsL : memItemsL, value: null, label: 'Add a part', onPick: i => { if (st.ids.includes(i.id)) return; if (st.ids.length >= 4) return UI.toast('Compare holds up to 4. Remove one first.'); st.ids.push(i.id); draw(); addCombo.reset(); } }); $('addBox').querySelector('input').value = ''; };
+  $('kindSeg').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.v === st.kind) return; st = { kind: b.dataset.v, ids: [] }; mountAdd(); draw(); };
+  $('clearBtn').onclick = () => { st.ids = []; draw(); };
+  $('shareBtn').onclick = () => { const u = location.origin === 'null' ? location.href.split('?')[0] : location.origin + location.pathname; navigator.clipboard?.writeText(`${u}?k=${st.kind}&ids=${st.ids.join(',')}`).then(() => UI.toast('Link copied')).catch(() => {}); };
+  $('out').addEventListener('click', e => { const r = e.target.closest('[data-rm]'); if (r) { st.ids = st.ids.filter(x => x !== r.dataset.rm); draw(); } });
+  mountAdd(); draw();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How it works · Rigscope</title>
+<meta name="description" content="The math behind the simulator: frame pacing, resolution scaling, VRAM overflow, RAM streaming stutter and memory speed.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23c2410c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+
+<link rel="canonical" href="https://rigscope.pages.dev/how">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Rigscope">
+<meta property="og:title" content="How it works · Rigscope">
+<meta property="og:description" content="The math behind the simulator: frame pacing, resolution scaling, VRAM overflow, RAM streaming stutter and memory speed.">
+<meta property="og:url" content="https://rigscope.pages.dev/how">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="How it works · Rigscope">
+<meta name="twitter:description" content="The math behind the simulator: frame pacing, resolution scaling, VRAM overflow, RAM streaming stutter and memory speed.">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"How it works · Rigscope","url":"https://rigscope.pages.dev/how","description":"The math behind the simulator: frame pacing, resolution scaling, VRAM overflow, RAM streaming stutter and memory speed.","applicationCategory":"UtilityApplication","operatingSystem":"Any (web browser)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+</head>
+<body>
+<main id="main">
+  <div class="wrap" style="padding-top:var(--s7)">
+    <div class="sec-head"><p class="caps">How it works</p><h1 class="h1">The model, in the open</h1><p class="lede">Everything the simulator shows comes from a small, readable model. These are estimates for comparison, not measured benchmarks.</p></div>
+    <article class="prose">
+      <p>Every page on Rigscope uses one engine: the same one that runs the <a href="simulator.html">simulator</a>. The full write-up, with a live calibration table, is at the bottom of the simulator page.</p>
+      <h2 class="h2">1. GPU and CPU frame times</h2>
+      <p>Each GPU has a raster score and a ray-tracing score (RTX 5050 = 100). Each workload (Fortnite, Cyberpunk 2077 raster, ray tracing or path tracing, Counter-Strike 2, Rocket League and more) has a GPU cost and a CPU cost. GPU frame time grows with rendered pixels, ray-tracing weight and memory bandwidth. CPU frame time depends on the processor's gaming score (Ryzen 7 9800X3D = 100) and on your RAM's bandwidth and true latency. The slower side sets the pace:</p>
+      <code class="formula">frameTime = (gpuMs⁴ + cpuMs⁴)^¼</code>
+      <h2 class="h2">2. Presets on these pages</h2>
+      <p>The GPU, memory, compare, build and finder pages use four presets, each a real workload in the engine: <b>1080p Esports</b> (Fortnite Performance Mode), <b>1080p High</b> (Cyberpunk 2077 High, raster), <b>1440p Ray Tracing</b> (Cyberpunk 2077 RT Ultra) and <b>4K Path Tracing</b> (Cyberpunk 2077 Overdrive). Cards without ray-tracing hardware can't run the last two.</p>
+      <p>These pages don't ask for a CPU, so they assume a typical one for the memory you pick: a Ryzen 5 7600X with DDR5, a Ryzen 5 5600X with DDR4, and a Core i7-4790K with DDR3. The simulator lets you choose from 215 CPUs.</p>
+      <h2 class="h2">3. Memory speed, channels and capacity</h2>
+      <p>Speed and CAS latency become a memory score (DDR5-6000 CL30 dual-channel = 1.0). Single-channel memory costs 15 to 25% in CPU-heavy games. If the game plus Windows needs more RAM than you have, the model pages to disk: average FPS drops and 1% and 0.1% lows collapse.</p>
+      <h2 class="h2">4. VRAM</h2>
+      <p>Each workload needs a set amount of VRAM, plus more at higher resolutions and with frame generation. Going over the card's VRAM cuts the average and causes heavy stutter.</p>
+      <h2 class="h2">5. Cards from the older catalog</h2>
+      <p>The GPU browser lists 88 cards; the engine has detailed data for 52. Cards it doesn't have use their catalog score converted to the engine's scale, with ray-tracing support taken from the architecture. Simulator links from those cards open the closest card the simulator has.</p>
+      <h2 class="h2">6. Frame pacing on screen</h2>
+      <p>Each build keeps its own simulated clock. A frame is shown only when that clock reaches the next frame time, so an 18 FPS build really updates 18 times a second. Your monitor's refresh rate never feeds the math.</p>
+      <h2 class="h2">Limits</h2>
+      <p>These are modeled estimates, not benchmarks. Real games vary with the engine, drivers, settings and patches. Use the numbers to compare builds against each other, not as a promise of what a specific game will do.</p>
+      <p><a class="btn" href="simulator.html">Open the simulator</a></p>
+    </article>
+  </div>
+</main>
+<script src="sim-engine.js"></script><script src="app.js"></script><script src="catalog.js"></script><script src="ui.js"></script>
+<script>chrome('how.html')</script>
+</body>
+</html>

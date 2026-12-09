@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Memory guide · Rigscope</title>
+<meta name="description" content="How much RAM each graphics preset needs, and how memory speed changes frame pacing, from DDR3-1600 to DDR5-7200.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23c2410c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+
+<link rel="canonical" href="https://rigscope.pages.dev/ram">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Rigscope">
+<meta property="og:title" content="Memory guide · Rigscope">
+<meta property="og:description" content="How much RAM each graphics preset needs, and how memory speed changes frame pacing, from DDR3-1600 to DDR5-7200.">
+<meta property="og:url" content="https://rigscope.pages.dev/ram">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Memory guide · Rigscope">
+<meta name="twitter:description" content="How much RAM each graphics preset needs, and how memory speed changes frame pacing, from DDR3-1600 to DDR5-7200.">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Memory guide · Rigscope","url":"https://rigscope.pages.dev/ram","description":"How much RAM each graphics preset needs, and how memory speed changes frame pacing, from DDR3-1600 to DDR5-7200.","applicationCategory":"UtilityApplication","operatingSystem":"Any (web browser)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+</head>
+<body>
+<main id="main">
+  <div class="wrap" style="padding-top:var(--s7)">
+    <div class="sec-head"><p class="caps">Memory guide</p><h1 class="h1">How much RAM, and how fast?</h1><p class="lede">Capacity decides whether textures stream smoothly or freeze the game. Speed decides how steadily the CPU can feed the GPU. Both are modelled here.</p></div>
+
+    <p style="margin-bottom:var(--s5)"><a class="btn" href="memory.html">Browse 900+ memory kits</a></p>
+    <h2 class="h2" style="margin-bottom:var(--s4)">Capacity by preset</h2>
+    <div class="tbl-wrap"><table id="cap"></table></div>
+    <p class="small muted" style="margin-top:var(--s3)">Measured with a 24GB graphics card so VRAM never interferes. System needs about 3.5GB. "Stutters" means freezes of 80 to 250 ms in the simulator.</p>
+
+    <h2 class="h2" style="margin:var(--s8) 0 var(--s4)">Speed and frame pacing</h2>
+    <div class="tbl-wrap"><table id="spd"></table></div>
+    <p class="small muted" style="margin-top:var(--s3)">Frame ceiling is the most FPS the memory can feed regardless of GPU. Jitter is the random frametime wobble that drags 1% lows below the average.</p>
+
+    <div class="grid g2" style="margin-top:var(--s8)">
+      <a class="card" id="try1"><span class="caps">Try it</span><h3 class="h3">8GB vs 32GB, same card</h3><p class="muted small">Watch the stutter that only the smaller kit produces at 1440p ray tracing.</p></a>
+      <a class="card" id="try2"><span class="caps">Try it</span><h3 class="h3">DDR3-1600 vs DDR5-6000</h3><p class="muted small">A fast GPU at 1080p esports settings, fed by old and new memory.</p></a>
+    </div>
+  </div>
+</main>
+<script src="sim-engine.js"></script><script src="app.js"></script><script src="catalog.js"></script><script src="ui.js"></script>
+<script>chrome('ram.html')</script>
+<script>
+(() => {
+  const big = { id: 'x', score: 770, vram: 24 }, P = Object.values(PRESETS), $ = id => document.getElementById(id);
+  const lab = p => p < .02 ? ['ok', 'Smooth'] : p < .35 ? ['warn', 'Tight'] : p < .75 ? ['bad', 'Stutters'] : ['bad', 'Severe'];
+  $('cap').innerHTML = '<thead><tr><th>RAM</th>' + P.map(p => `<th>${p.label}<br><span class="muted" style="font-weight:400">needs ~${p.ram}GB</span></th>`).join('') + '</tr></thead><tbody>' +
+    RAM_CAPS.map(c => `<tr><td><b style="font-weight:500">${c} GB</b></td>` + P.map(p => { const e = estimate(big, c, ramType('ddr5-6000'), p), [k, t] = lab(e.pressure); return `<td><span class="pill ${k}">${t}</span></td>`; }).join('') + '</tr>').join('') + '</tbody>';
+  $('spd').innerHTML = '<thead><tr><th>Memory</th><th class="n">Speed factor</th><th>Frame ceiling</th><th class="n">Ceiling FPS</th><th class="n">Frametime jitter</th></tr></thead><tbody>' +
+    RAM_TYPES.map(t => { const e = estimate({ score: 1000, vram: 32 }, 64, t, PRESETS.low); return `<tr><td><b style="font-weight:500">${t.label}</b></td><td class="n">${t.f.toFixed(2)}</td><td><span class="bar"><i style="width:${e.cap / 3.6}%"></i></span></td><td class="n">${Math.round(e.cap)}</td><td class="n">±${(e.jitter * 100).toFixed(1)}%</td></tr>`; }).join('') + '</tbody>';
+  $('try1').href = 'simulator.html?a=nvidia-rtx-3060-12gb&ac=8&at=ddr4-3200&b=nvidia-rtx-3060-12gb&bc=32&bt=ddr4-3200&p=qhd&m=split';
+  $('try2').href = 'simulator.html?a=nvidia-rtx-4070-super&ac=16&at=ddr3-1600&b=nvidia-rtx-4070-super&bc=16&bt=ddr5-6000&p=low&m=split';
+})();
+</script>
+</body>
+</html>

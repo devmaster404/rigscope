@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GPU finder · Rigscope</title>
+<meta name="description" content="Tell us the preset and frame rate you want and which memory you have. We list every graphics card that gets there.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23c2410c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+
+<link rel="canonical" href="https://rigscope.pages.dev/finder">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Rigscope">
+<meta property="og:title" content="GPU finder · Rigscope">
+<meta property="og:description" content="Tell us the preset and frame rate you want and which memory you have. We list every graphics card that gets there.">
+<meta property="og:url" content="https://rigscope.pages.dev/finder">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="GPU finder · Rigscope">
+<meta name="twitter:description" content="Tell us the preset and frame rate you want and which memory you have. We list every graphics card that gets there.">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"GPU finder · Rigscope","url":"https://rigscope.pages.dev/finder","description":"Tell us the preset and frame rate you want and which memory you have. We list every graphics card that gets there.","applicationCategory":"UtilityApplication","operatingSystem":"Any (web browser)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+</head>
+<body>
+<main id="main">
+  <div class="wrap" style="padding-top:var(--s7)">
+    <div class="sec-head"><p class="caps">GPU finder</p><h1 class="h1">Which cards reach your target?</h1><p class="lede">Choose a preset, the frame rate you want and the memory you have. Every card that clears the bar is listed, most efficient first.</p></div>
+    <div class="panel" style="margin-bottom:var(--s6)">
+      <div class="toolbar" style="margin:0">
+        <div class="field"><label for="fp">Preset</label><select class="select" id="fp"></select></div>
+        <div class="field"><label for="ff">Target FPS</label><select class="select" id="ff"></select></div>
+        <div class="field"><label for="fc">RAM</label><select class="select" id="fc"></select></div>
+        <div class="field"><label for="ft">Memory speed</label><select class="select" id="ft"></select></div>
+        <div class="field"><label for="fv">Vendor</label><select class="select" id="fv"><option value="">Any</option><option>NVIDIA</option><option>AMD</option><option>Intel</option></select></div>
+        <div class="field"><label for="fw">Max power</label><select class="select" id="fw"><option value="">Any</option><option value="75">75 W (slot powered)</option><option value="150">150 W</option><option value="250">250 W</option><option value="350">350 W</option></select></div>
+        <div class="field"><label for="fs">Sort by</label><select class="select" id="fs"><option value="eff">Most efficient</option><option value="fps">Highest FPS</option><option value="min">Closest to target</option><option value="vram">Most VRAM</option></select></div>
+      </div>
+      <p class="small muted" id="fsum" aria-live="polite"></p>
+    </div>
+    <div id="out"></div>
+  </div>
+</main>
+<script src="sim-engine.js"></script><script src="app.js"></script><script src="catalog.js"></script><script src="ui.js"></script>
+<script>chrome('finder.html')</script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
+  fillSelect($('fp'), Object.values(PRESETS).map(p => [p.id, p.label]), PRESETS[q.get('p')] ? q.get('p') : 'qhd');
+  fillSelect($('ff'), [30, 45, 60, 90, 120, 144, 240].map(n => [n, n + ' FPS']), q.get('f') || 60);
+  fillSelect($('fc'), RAM_CAPS.filter(n => n >= 4).map(n => [n, n + ' GB']), q.get('c') || 32);
+  fillSelect($('ft'), RAM_TYPES.filter(t => t.type !== 'DDR2').map(t => [t.id, t.label]), q.get('t') || 'ddr5-6000');
+  const draw = () => {
+    const p = PRESETS[$('fp').value], target = +$('ff').value, cap = +$('fc').value, rt = ramType($('ft').value), v = $('fv').value, w = +$('fw').value;
+    let all = GPUS.filter(g => (!v || g.vendor === v) && (!w || g.tdp <= w)).map(g => ({ g, e: estimate(g, cap, rt, p) })).map(x => ({ ...x, ok: x.e.fps >= target && x.e.pressure < .35 }));
+    const hit = all.filter(x => x.ok), s = $('fs').value, key = { eff: (a, b) => b.g.ppw - a.g.ppw, fps: (a, b) => b.e.fps - a.e.fps, min: (a, b) => (a.e.fps - target) - (b.e.fps - target), vram: (a, b) => b.g.vram - a.g.vram || b.e.fps - a.e.fps }[s];
+    hit.sort(key); const ids = hit.map(x => x.g.id), near = all.filter(x => !x.ok && x.e.fps >= target * .8 && x.e.pressure < .35).sort((a, b) => b.e.fps - a.e.fps).slice(0, 8);
+    window.__openList = () => ids;
+    const pr = cap < p.ram + 3.5 ? ` Note: ${cap}GB is below the ~${p.ram}GB this preset wants, so RAM stutter will block most cards.` : '';
+    $('fsum').textContent = `${hit.length} of ${all.length} cards reach ${target} FPS at ${p.label} with ${cap}GB ${rt.label}.${pr}`;
+    $('out').innerHTML = (hit.length ? `<div class="pgrid">${hit.map(({ g, e }) => UI.card('gpu', g, ids, { stat: `${Math.round(e.fps)} <small>FPS · +${Math.max(0, Math.round((e.fps / target - 1) * 100))}% over target</small>` })).join('')}</div>` : '<div class="empty">No card reaches that target with this memory. Try a lower preset or FPS, or more RAM.</div>') +
+      (near.length ? `<h2 class="h2" style="margin:var(--s7) 0 var(--s4)">Close, but just under</h2><div class="pgrid">${near.map(({ g, e }) => UI.card('gpu', g, ids, { stat: `${Math.round(e.fps)} <small>FPS · ${Math.round((1 - e.fps / target) * 100)}% under</small>` })).join('')}</div>` : '');
+    try { history.replaceState(null, '', '?' + new URLSearchParams({ p: p.id, f: target, c: cap, t: rt.id })); } catch (x) {}
+    UI.sync();
+  };
+  ['fp', 'ff', 'fc', 'ft', 'fv', 'fw', 'fs'].forEach(i => $(i).onchange = draw); draw();
+})();
+</script>
+</body>
+</html>

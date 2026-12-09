@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GPU tier list · Rigscope</title>
+<meta name="description" content="Every graphics card ranked into tiers S to D by relative performance, with what each tier is good for.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23c2410c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+
+<link rel="canonical" href="https://rigscope.pages.dev/tiers">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Rigscope">
+<meta property="og:title" content="GPU tier list · Rigscope">
+<meta property="og:description" content="Every graphics card ranked into tiers S to D by relative performance, with what each tier is good for.">
+<meta property="og:url" content="https://rigscope.pages.dev/tiers">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="GPU tier list · Rigscope">
+<meta name="twitter:description" content="Every graphics card ranked into tiers S to D by relative performance, with what each tier is good for.">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"GPU tier list · Rigscope","url":"https://rigscope.pages.dev/tiers","description":"Every graphics card ranked into tiers S to D by relative performance, with what each tier is good for.","applicationCategory":"UtilityApplication","operatingSystem":"Any (web browser)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+</head>
+<body>
+<main id="main">
+  <div class="wrap" style="padding-top:var(--s7)">
+    <div class="sec-head"><p class="caps">GPU tier list</p><h1 class="h1">Where every card sits</h1><p class="lede">Cards are grouped by relative performance score. Click any card for its full sheet.</p></div>
+    <div class="facets" id="vf" role="group" aria-label="Vendor"></div>
+    <div id="out"></div>
+  </div>
+</main>
+<script src="sim-engine.js"></script><script src="app.js"></script><script src="catalog.js"></script><script src="ui.js"></script>
+<script>chrome('tiers.html')</script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id); let vendor = '';
+  const info = { S: ['4K Ultra and path tracing', 'Score 550+'], A: ['1440p Ultra and entry 4K', 'Score 330 to 549'], B: ['1080p Ultra and 1440p High', 'Score 180 to 329'], C: ['1080p High, esports and older games', 'Score 90 to 179'], D: ['1080p Low, light games and office use', 'Under 90'] };
+  $('vf').innerHTML = [['', 'All vendors'], ['NVIDIA', 'NVIDIA'], ['AMD', 'AMD'], ['Intel', 'Intel']].map(([v, t]) => `<button class="chip chip-btn" type="button" data-v="${v}" aria-pressed="${v === ''}">${t}</button>`).join('');
+  $('vf').onclick = e => { const b = e.target.closest('button'); if (!b) return; vendor = b.dataset.v; $('vf').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); };
+  function draw() {
+    const ids = [];
+    $('out').innerHTML = ['S', 'A', 'B', 'C', 'D'].map(t => { const l = GPUS.filter(g => g.tier === t && (!vendor || g.vendor === vendor)).sort((a, b) => b.score - a.score); l.forEach(g => ids.push(g.id)); return `<div class="tier-row"><div class="tier-badge">${t}</div><div><h2 class="h3">${info[t][0]}</h2><p class="small muted">${info[t][1]} · ${l.length} cards</p><div class="sim-row" style="margin-top:var(--s3)">${l.map(g => `<button class="chip chip-btn" type="button" data-open="gpu:${g.id}">${esc(g.name)} <small class="muted">${g.score}</small></button>`).join('') || '<span class="small muted">None for this vendor</span>'}</div></div></div>`; }).join('');
+    window.__openList = () => ids;
+  }
+  draw();
+})();
+</script>
+</body>
+</html>

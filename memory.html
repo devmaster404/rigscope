@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Browse Memory · Rigscope</title>
+<meta name="description" content="Browse 880+ memory kits across DDR2, DDR3, DDR4, DDR5 and LPDDR5X from 19 brands. Filter by speed, latency, capacity, RGB, ECC and more.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23c2410c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+
+<link rel="canonical" href="https://rigscope.pages.dev/memory">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Rigscope">
+<meta property="og:title" content="Browse Memory · Rigscope">
+<meta property="og:description" content="Browse 880+ memory kits across DDR2, DDR3, DDR4, DDR5 and LPDDR5X from 19 brands. Filter by speed, latency, capacity, RGB, ECC and more.">
+<meta property="og:url" content="https://rigscope.pages.dev/memory">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Browse Memory · Rigscope">
+<meta name="twitter:description" content="Browse 880+ memory kits across DDR2, DDR3, DDR4, DDR5 and LPDDR5X from 19 brands. Filter by speed, latency, capacity, RGB, ECC and more.">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Browse Memory · Rigscope","url":"https://rigscope.pages.dev/memory","description":"Browse 880+ memory kits across DDR2, DDR3, DDR4, DDR5 and LPDDR5X from 19 brands. Filter by speed, latency, capacity, RGB, ECC and more.","applicationCategory":"UtilityApplication","operatingSystem":"Any (web browser)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+</head>
+<body>
+<main id="main">
+  <div class="wrap" style="padding-top:var(--s7)">
+    <div class="sec-head"><p class="caps">Browse Memory</p><h1 class="h1">Every memory kit, from DDR2 to DDR5</h1><p class="lede">Desktop, laptop, server and soldered memory from 19 brands. Filter by type, speed, latency, capacity and capabilities, then open any kit for the full sheet.</p></div>
+    <div id="browse"></div>
+    <p class="small muted" style="margin-top:var(--s5)">The catalog lists typical configurations of real product lines, built from each family's published speed and kit options. Always confirm the exact part number and your motherboard's compatibility list with the manufacturer. Looking for capacity advice? See the <a href="ram.html">memory guide</a>.</p>
+  </div>
+</main>
+<script src="sim-engine.js"></script><script src="app.js"></script><script src="catalog.js"></script><script src="ui.js"></script><script src="browse.js"></script>
+<script>chrome('memory.html')</script>
+<script>
+(() => {
+  const hs = s => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; };
+  const uniq = (k, sort) => { const a = [...new Set(MEMS.map(m => m[k]))]; if (sort) a.sort(sort); return a; };
+  mountBrowse({
+    kind: 'mem', items: MEMS, noun: 'kits', placeholder: 'Try Corsair, DDR5-6000, CL30 or 64GB',
+    text: m => (m.name + ' ' + m.use + ' ' + m.prof + ' ' + m.form + ' ' + (m.rgb ? 'rgb' : '') + ' ' + (m.ecc ? 'ecc' : '')).toLowerCase(),
+    ctx: [
+      { id: 'gpu', label: 'Estimate with GPU', opts: GPUS.map(g => [g.id, g.name]), def: 'nvidia-rtx-4070-super' },
+      { id: 'preset', label: 'At', opts: Object.values(PRESETS).map(p => [p.id, p.label]), def: 'qhd' }
+    ],
+    prep: v => ({ g: gpuById(v.gpu), p: PRESETS[v.preset] }),
+    est: (m, cx) => estimate(cx.g, m.total, { f: m.f, label: m.type + '-' + m.mt, type: m.type, mt: m.mt, cl: m.cl }, cx.p),
+    stat: (m, e, cx) => `${Math.round(e.fps)} <small>FPS · ${cx.g.short}</small>`,
+    controls: [
+      { id: 'type', type: 'chips', label: 'Memory type', opts: ['DDR5', 'DDR4', 'DDR3', 'DDR2', 'LPDDR5X'].map(t => [t, t]), test: (m, v) => m.type === v },
+      { id: 'brand', type: 'select', label: 'Brand', opts: MEM_BRANDS.map(b => [b, b]), test: (m, v) => m.brand === v },
+      { id: 'cap', type: 'select', label: 'Total capacity', opts: uniq('total', (a, b) => a - b).map(n => [n, n + ' GB']), test: (m, v) => m.total === +v },
+      { id: 'mods', type: 'select', label: 'Modules in kit', opts: [[1, '1 module'], [2, '2 modules'], [4, '4 modules']], test: (m, v) => m.mods === +v },
+      { id: 'form', type: 'select', label: 'Form factor', opts: uniq('form').map(f => [f, f]), test: (m, v) => m.form === v },
+      { id: 'prof', type: 'select', label: 'Profile', opts: [['XMP', 'Intel XMP'], ['EXPO', 'AMD EXPO'], ['JEDEC', 'JEDEC standard only']], test: (m, v) => v === 'JEDEC' ? m.prof === 'JEDEC' : m.prof.includes(v) },
+      { id: 'use', type: 'select', label: 'Best for', opts: MEM_USES.map(u => [u, u]), test: (m, v) => m.use === v },
+      { id: 'speed', type: 'select', label: 'Min speed', opts: [2400, 3200, 3600, 4800, 5600, 6000, 6400, 7200, 8000].map(n => [n, n + ' MT/s+']), test: (m, v) => m.mt >= +v },
+      { id: 'lat', type: 'select', label: 'Max latency', opts: [8, 9, 10, 11, 12, 14].map(n => [n, 'Under ' + n + ' ns']), test: (m, v) => m.lat > 0 && m.lat <= +v },
+      { id: 'volt', type: 'select', label: 'Max voltage', opts: [1.2, 1.35, 1.4].map(n => [n, n + ' V or less']), test: (m, v) => m.volt <= +v },
+      { id: 'rgb', type: 'check', label: 'RGB', test: m => m.rgb }, { id: 'ecc', type: 'check', label: 'ECC', test: m => m.ecc },
+      { id: 'lp', type: 'check', label: 'Low profile', test: m => m.form === 'DIMM' && m.h <= 33 }, { id: 'heat', type: 'check', label: 'Heat spreader', test: m => m.heat }
+    ],
+    sorts: [
+      { id: 'feat', label: 'Featured mix', cmp: (a, b) => hs(a.id) - hs(b.id) }, { id: 'mt', label: 'Speed, high to low', cmp: (a, b) => b.mt - a.mt || a.lat - b.lat }, { id: 'lat', label: 'Latency, low to high', cmp: (a, b) => (a.lat || 99) - (b.lat || 99) },
+      { id: 'cap', label: 'Capacity, high to low', cmp: (a, b) => b.total - a.total || b.mt - a.mt }, { id: 'capa', label: 'Capacity, low to high', cmp: (a, b) => a.total - b.total || b.mt - a.mt },
+      { id: 'bw', label: 'Bandwidth, high to low', cmp: (a, b) => b.bw - a.bw }, { id: 'fps', label: 'Estimated FPS', cmp: (a, b, ea, eb) => eb.fps - ea.fps },
+      { id: 'brand', label: 'Brand, A to Z', cmp: (a, b) => a.brand.localeCompare(b.brand) || b.mt - a.mt }, { id: 'volt', label: 'Voltage, low to high', cmp: (a, b) => a.volt - b.volt }
+    ],
+    cols: [
+      { h: 'Brand', f: m => m.brand }, { h: 'Product line', f: m => `<b style="font-weight:500">${m.line}</b>` }, { h: 'Type', f: m => m.type }, { h: 'Speed', n: 1, f: m => m.mt }, { h: 'CL', n: 1, f: m => m.cl || '–' },
+      { h: 'Latency', n: 1, f: m => m.lat ? m.lat + ' ns' : '–' }, { h: 'Kit', n: 1, f: m => m.mods > 1 ? `${m.mods}×${m.per}GB` : `${m.per}GB` }, { h: 'Total', n: 1, f: m => m.total + ' GB' },
+      { h: 'RGB', f: m => m.rgb ? 'Yes' : '–' }, { h: 'Profile', f: m => m.prof }, { h: 'Est. FPS', n: 1, f: (m, e) => `<b style="font-weight:500">${Math.round(e.fps)}</b>` }
+    ]
+  });
+})();
+</script>
+</body>
+</html>
